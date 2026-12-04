@@ -1,0 +1,939 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f0e17">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="PokéPal">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<title>PokéPal</title>
+<style>
+  :root {
+    --bg: #0f0e17;
+    --surface: #1a1825;
+    --surface-2: #24212f;
+    --surface-3: #2e2a3c;
+    --line: rgba(255,255,255,0.07);
+    --text: #f4f2fb;
+    --muted: #9d99b3;
+    --faint: #6d6984;
+    --gold: #ffd23f;
+    --pink: #ff5ea8;
+    --violet: #9b6bff;
+    --green: #34d399;
+    --blue: #4da3ff;
+    --red: #ff5c6c;
+    --radius: 22px;
+    --tabbar-h: 58px;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html { background: var(--bg); }
+  body {
+    margin: 0; color: var(--text); background: var(--bg);
+    font: 16px/1.4 ui-rounded, "SF Pro Rounded", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    min-height: 100vh;
+    padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 40px);
+  }
+  body::before {
+    content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+    background:
+      radial-gradient(60% 40% at 100% 0%, rgba(255,94,168,0.16), transparent 70%),
+      radial-gradient(50% 35% at 0% 10%, rgba(155,107,255,0.16), transparent 70%);
+  }
+  button, input, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; border: 0; background: none; padding: 0; touch-action: manipulation; user-select: none; -webkit-user-select: none; transition: transform .12s ease, background .2s ease, opacity .2s; }
+  button:active { transform: scale(0.96); }
+  button:disabled { opacity: .35; pointer-events: none; }
+  h1, h2, h3, p { margin: 0; }
+  svg.i { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  svg.i.sm { width: 18px; height: 18px; }
+  svg.i.fill { fill: currentColor; stroke: none; }
+
+  /* ---------- Header ---------- */
+  header { padding: calc(env(safe-area-inset-top) + 18px) 20px 6px; max-width: 640px; margin: 0 auto; }
+  .brand { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; font-weight: 700; letter-spacing: .4px; text-transform: uppercase; }
+  .brand img { width: 22px; height: 22px; border-radius: 7px; }
+  header h1 { font-size: 34px; font-weight: 800; letter-spacing: -0.8px; margin-top: 4px; }
+
+  main { padding: 0 16px; max-width: 640px; margin: 0 auto; }
+  .view { display: none; }
+  .view.active { display: block; animation: fade .25s ease; }
+  @keyframes fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+  .section-head { display: flex; align-items: center; gap: 10px; margin: 26px 4px 12px; }
+  .section-head h2 { font-size: 20px; font-weight: 800; letter-spacing: -0.3px; }
+  .badge { min-width: 24px; height: 24px; padding: 0 8px; border-radius: 99px; background: var(--surface-2); color: var(--muted); font-size: 13px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; }
+  .section-head .end { margin-left: auto; }
+
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    min-height: 46px; padding: 0 18px; border-radius: 15px;
+    background: var(--surface-2); font-weight: 700; font-size: 15px;
+  }
+  .btn.primary { background: linear-gradient(135deg, var(--pink), var(--violet)); color: #fff; box-shadow: 0 8px 20px -10px var(--pink); }
+  .btn.danger { background: rgba(255,92,108,0.13); color: var(--red); }
+  .btn.small { min-height: 36px; padding: 0 14px; font-size: 14px; border-radius: 12px; }
+  .btn.block { width: 100%; }
+  .pill-btn { display: inline-flex; align-items: center; gap: 4px; height: 34px; padding: 0 14px 0 10px; border-radius: 99px; background: var(--surface-2); font-size: 14px; font-weight: 700; }
+  .pill-btn.accent { background: linear-gradient(135deg, var(--pink), var(--violet)); color: #fff; }
+
+  .empty { text-align: center; color: var(--muted); padding: 28px 16px; border-radius: var(--radius); background: var(--surface); border: 1px dashed rgba(255,255,255,.1); font-size: 15px; }
+  .empty .big { font-size: 34px; display: block; margin-bottom: 6px; }
+
+  /* ---------- Hunt cards ---------- */
+  .card {
+    --c: var(--pink);
+    position: relative; overflow: hidden;
+    background: var(--surface);
+    background: linear-gradient(165deg, color-mix(in srgb, var(--c) 22%, var(--surface)) 0%, var(--surface) 48%);
+    border: 1px solid var(--line);
+    border-radius: var(--radius); padding: 16px; margin-bottom: 14px;
+  }
+  .card-top { display: flex; align-items: center; gap: 12px; }
+  .avatar {
+    width: 48px; height: 48px; border-radius: 16px; flex: none;
+    display: grid; place-items: center; font-size: 22px; font-weight: 900; color: #14121c;
+    background: linear-gradient(135deg, color-mix(in srgb, var(--c) 70%, #fff), var(--c));
+    box-shadow: 0 6px 16px -8px var(--c);
+  }
+  .titles { flex: 1; min-width: 0; }
+  .card h3 { font-size: 21px; font-weight: 800; letter-spacing: -0.3px; line-height: 1.15; }
+  .goal { color: var(--muted); font-size: 13.5px; margin-top: 2px; line-height: 1.3; }
+  .icon-btn {
+    width: 40px; height: 40px; border-radius: 13px; flex: none;
+    display: grid; place-items: center; color: var(--muted);
+    background: rgba(255,255,255,0.06);
+  }
+  .icon-btn.on { background: var(--c); color: #14121c; }
+
+  .info { display: grid; grid-template-columns: 1fr 1fr auto; gap: 1px; margin-top: 14px; border-radius: 14px; overflow: hidden; background: var(--line); }
+  .info div { background: rgba(15,14,23,0.55); padding: 8px 10px; min-width: 0; }
+  .info small { display: block; font-size: 10.5px; font-weight: 800; letter-spacing: .6px; text-transform: uppercase; color: var(--faint); }
+  .info span { display: block; font-size: 13.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .info span.unset { color: var(--faint); font-weight: 500; }
+
+  .tally { display: flex; align-items: center; gap: 14px; margin: 18px 4px 16px; }
+  .tally .num { flex: 1; min-width: 0; }
+  .tally .num b { display: block; font-size: 52px; line-height: 0.95; font-weight: 900; letter-spacing: -2px; font-variant-numeric: tabular-nums; }
+  .tally .num small { color: var(--muted); font-size: 13px; font-weight: 600; }
+  .tally .num .hot { color: var(--gold); }
+  .ring { position: relative; width: 78px; height: 78px; flex: none; }
+  .ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+  .ring circle { fill: none; stroke-width: 7; }
+  .ring .track { stroke: rgba(255,255,255,0.08); }
+  .ring .fill { stroke: var(--c); stroke-linecap: round; transition: stroke-dashoffset .4s ease; }
+  .ring .label { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
+  .ring .label b { font-size: 15px; font-weight: 800; line-height: 1; }
+  .ring .label small { font-size: 9.5px; color: var(--muted); font-weight: 700; margin-top: 2px; }
+
+  .tap-row { display: flex; gap: 10px; }
+  .minus {
+    width: 72px; height: 72px; border-radius: 20px; flex: none;
+    background: rgba(255,255,255,0.07); color: var(--muted); font-size: 18px; font-weight: 800;
+  }
+  .plus {
+    flex: 1; height: 72px; border-radius: 20px;
+    background: linear-gradient(135deg, color-mix(in srgb, var(--c) 75%, #fff), var(--c));
+    color: #14121c; font-size: 30px; font-weight: 900; letter-spacing: -0.5px;
+    box-shadow: 0 10px 24px -12px var(--c), inset 0 -4px 0 rgba(0,0,0,0.18);
+  }
+  .plus:active { transform: scale(0.97); box-shadow: 0 4px 12px -8px var(--c), inset 0 -2px 0 rgba(0,0,0,0.18); }
+
+  .found-btn {
+    margin-top: 10px; width: 100%; height: 48px; border-radius: 16px;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    font-weight: 800; font-size: 15px; color: var(--gold);
+    background: rgba(255,210,63,0.09); border: 1px solid rgba(255,210,63,0.28);
+  }
+
+  /* edit panel */
+  .edit-panel { margin-top: 16px; padding: 14px; border-radius: 18px; background: rgba(15,14,23,0.6); display: grid; gap: 14px; }
+  .edit-title { font-size: 12px; font-weight: 800; letter-spacing: .6px; text-transform: uppercase; color: var(--faint); }
+  label.field, .field { display: grid; gap: 6px; font-size: 12px; color: var(--muted); font-weight: 700; letter-spacing: .3px; }
+  .input {
+    width: 100%; min-height: 46px; padding: 11px 13px; border-radius: 13px;
+    background: var(--surface-2); border: 1px solid transparent; font-size: 16px; /* 16px stops iOS zoom */
+    -webkit-appearance: none; appearance: none;
+  }
+  .input::placeholder { color: var(--faint); }
+  .input:focus { outline: none; border-color: var(--c, var(--pink)); background: var(--surface-3); }
+  textarea.input { min-height: 90px; resize: vertical; line-height: 1.45; }
+  .scroller { display: flex; gap: 6px; overflow-x: auto; margin: 0 -14px; padding: 0 14px 2px; scrollbar-width: none; }
+  .scroller::-webkit-scrollbar { display: none; }
+  .preset { flex: none; height: 36px; padding: 0 12px; border-radius: 11px; background: var(--surface-2); font-size: 13px; font-weight: 700; white-space: nowrap; }
+  .preset em { font-style: normal; color: var(--muted); font-weight: 600; margin-left: 4px; }
+  .preset.on { background: var(--c); color: #14121c; }
+  .preset.on em { color: rgba(20,18,28,.7); }
+  .swatches { display: flex; gap: 10px; flex-wrap: wrap; }
+  .swatch { width: 32px; height: 32px; border-radius: 50%; box-shadow: inset 0 0 0 2px rgba(0,0,0,.25); }
+  .swatch.on { box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px #fff; }
+  .edit-actions { display: flex; gap: 8px; }
+  .edit-actions .icon-btn { width: 46px; height: 46px; background: var(--surface-2); color: var(--text); }
+  .edit-actions .icon-btn.del { color: var(--red); background: rgba(255,92,108,0.12); }
+  .edit-actions .btn { flex: 1; }
+
+  /* ---------- Collection ---------- */
+  .collection { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+  .trophy {
+    --c: var(--gold);
+    position: relative; overflow: hidden; border-radius: var(--radius); padding: 14px;
+    border: 2px solid transparent;
+    background:
+      linear-gradient(160deg, color-mix(in srgb, var(--c) 20%, var(--surface)), var(--surface) 60%) padding-box,
+      linear-gradient(135deg, var(--c), var(--gold), var(--pink), var(--violet)) border-box;
+  }
+  .trophy::after {
+    content: ""; position: absolute; inset: -40%; pointer-events: none;
+    background: linear-gradient(115deg, transparent 40%, rgba(255,255,255,0.13) 50%, transparent 60%);
+    animation: shine 4.5s ease-in-out infinite;
+  }
+  @keyframes shine { 0%, 60% { transform: translateX(-60%); } 100% { transform: translateX(60%); } }
+  .trophy .avatar { width: 42px; height: 42px; border-radius: 14px; font-size: 19px; }
+  .trophy h3 { font-size: 17px; font-weight: 800; margin: 10px 0 2px; }
+  .trophy .when { font-size: 12.5px; color: var(--muted); }
+  .trophy .tries { margin-top: 8px; font-size: 22px; font-weight: 900; letter-spacing: -0.5px; }
+  .trophy .tries small { font-size: 12px; color: var(--muted); font-weight: 700; letter-spacing: 0; }
+  .trophy .game { font-size: 12px; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .trophy .t-actions { display: flex; gap: 6px; margin-top: 12px; position: relative; z-index: 1; }
+  .trophy .t-actions button { height: 32px; padding: 0 10px; border-radius: 10px; font-size: 12.5px; font-weight: 700; background: rgba(255,255,255,0.07); color: var(--muted); display: inline-flex; align-items: center; gap: 4px; }
+  .trophy .t-actions .del { margin-left: auto; color: var(--red); }
+
+  /* ---------- Games ---------- */
+  .filters { display: flex; gap: 6px; overflow-x: auto; margin: 10px -16px 0; padding: 2px 16px; scrollbar-width: none; }
+  .filters::-webkit-scrollbar { display: none; }
+  .filter { flex: none; height: 38px; padding: 0 14px; border-radius: 99px; background: var(--surface); border: 1px solid var(--line); font-size: 14px; font-weight: 700; color: var(--muted); display: inline-flex; align-items: center; gap: 6px; }
+  .filter b { font-weight: 800; color: var(--faint); }
+  .filter.on { background: var(--text); color: var(--bg); border-color: transparent; }
+  .filter.on b { color: rgba(15,14,23,.55); }
+
+  .list { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+  .game { display: flex; align-items: center; gap: 10px; padding: 8px 10px 8px 8px; min-height: 60px; }
+  .game + .game { border-top: 1px solid var(--line); }
+  .star { width: 42px; height: 42px; border-radius: 13px; display: grid; place-items: center; color: var(--faint); flex: none; }
+  .star.on { color: var(--gold); background: rgba(255,210,63,0.12); }
+  .game-name { flex: 1; min-width: 0; font-weight: 650; font-size: 15.5px; line-height: 1.25; }
+  .status { flex: none; height: 32px; padding: 0 11px; border-radius: 99px; font-size: 12.5px; font-weight: 800; display: inline-flex; align-items: center; gap: 6px; }
+  .status::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+  .status.not { background: var(--surface-2); color: var(--muted); }
+  .status.playing { background: rgba(77,163,255,0.15); color: var(--blue); }
+  .status.done { background: rgba(52,211,153,0.15); color: var(--green); }
+  .del-x { width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; color: var(--red); background: rgba(255,92,108,0.12); flex: none; }
+
+  .rotation .game { background: linear-gradient(90deg, rgba(255,210,63,0.08), transparent 70%); }
+  .rotation.list { border-color: rgba(255,210,63,0.25); }
+  .hint { color: var(--faint); font-size: 12.5px; margin: 8px 6px 0; }
+
+  .add-row { display: flex; gap: 8px; margin-top: 14px; }
+  .add-row .input { flex: 1; background: var(--surface); border-color: var(--line); }
+
+  /* ---------- Notes ---------- */
+  .composer { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px; margin-top: 14px; }
+  .composer .input { background: transparent; padding: 6px 6px; min-height: 76px; }
+  .composer .input:focus { background: transparent; border-color: transparent; }
+  .composer-foot { display: flex; justify-content: flex-end; margin-top: 6px; }
+  .note { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 14px 14px 10px 16px; margin-bottom: 10px; position: relative; }
+  .note::before { content: ""; position: absolute; left: 0; top: 16px; bottom: 16px; width: 3px; border-radius: 0 3px 3px 0; background: linear-gradient(var(--pink), var(--violet)); }
+  .note-text { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 16px; }
+  .note-meta { display: flex; align-items: center; gap: 4px; margin-top: 8px; color: var(--faint); font-size: 12px; font-weight: 600; }
+  .note-meta .spacer { flex: 1; }
+  .note-meta .icon-btn { width: 36px; height: 36px; border-radius: 11px; background: transparent; }
+  .note-meta .icon-btn.del { color: var(--red); }
+
+  /* ---------- Backup ---------- */
+  .glance { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 14px; }
+  .glance div { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 12px 10px; text-align: center; }
+  .glance b { display: block; font-size: 24px; font-weight: 900; letter-spacing: -0.5px; }
+  .glance span { font-size: 11.5px; color: var(--muted); font-weight: 700; }
+  .settings { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+  .setting { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 14px; min-height: 66px; }
+  .setting + .setting { border-top: 1px solid var(--line); }
+  .setting .ico { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; flex: none; color: #fff; }
+  .setting .txt { flex: 1; min-width: 0; }
+  .setting .txt b { display: block; font-size: 16px; font-weight: 700; }
+  .setting .txt small { display: block; font-size: 13px; color: var(--muted); margin-top: 1px; }
+  .setting .chev { color: var(--faint); }
+  .setting.danger .txt b { color: var(--red); }
+  .setting:active { transform: none; background: var(--surface-2); }
+  .warn { display: flex; gap: 10px; align-items: center; padding: 12px 14px; margin-top: 14px; border-radius: 16px; background: rgba(255,210,63,0.09); color: var(--gold); font-size: 14px; font-weight: 600; }
+  .footnote { text-align: center; color: var(--faint); font-size: 12px; margin-top: 22px; }
+
+  /* ---------- Tab bar ---------- */
+  nav.tabbar {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 10;
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    padding: 6px 10px calc(env(safe-area-inset-bottom) + 4px);
+    background: rgba(20,19,30,0.82);
+    backdrop-filter: saturate(160%) blur(20px); -webkit-backdrop-filter: saturate(160%) blur(20px);
+    border-top: 1px solid var(--line);
+  }
+  nav.tabbar button {
+    height: var(--tabbar-h); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+    color: var(--faint); font-size: 11px; font-weight: 700;
+  }
+  nav.tabbar button .pill { width: 54px; height: 30px; border-radius: 99px; display: grid; place-items: center; transition: background .2s; }
+  nav.tabbar button.active { color: var(--text); }
+  nav.tabbar button.active .pill { background: linear-gradient(135deg, rgba(255,94,168,.28), rgba(155,107,255,.28)); color: #fff; }
+
+  /* ---------- Toast ---------- */
+  #toast {
+    position: fixed; left: 50%; bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 24px);
+    transform: translateX(-50%) translateY(16px) scale(.96); opacity: 0; pointer-events: none;
+    background: rgba(244,242,251,0.96); color: #14121c; font-weight: 700; font-size: 14.5px;
+    padding: 12px 18px; border-radius: 99px; transition: .25s; z-index: 20;
+    max-width: calc(100% - 32px); text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,.4);
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
+
+  @keyframes pop { 0% { transform: scale(1); } 35% { transform: scale(1.12); } 100% { transform: scale(1); } }
+  .pop { animation: pop .22s ease-out; display: inline-block; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand"><img src="icon-192.png" alt="">PokéPal</div>
+  <h1 id="pageTitle">Shiny Hunts</h1>
+</header>
+
+<main>
+  <section class="view" id="view-shiny"></section>
+  <section class="view" id="view-games"></section>
+  <section class="view" id="view-notes"></section>
+  <section class="view" id="view-backup"></section>
+</main>
+
+<nav class="tabbar" id="tabbar"></nav>
+
+<div id="toast"></div>
+<input type="file" id="importFile" hidden>
+
+<script>
+(() => {
+  'use strict';
+
+  /* ================= Icons ================= */
+  const ICONS = {
+    sparkle: '<path d="M12 2.5l2.2 6.6a1.6 1.6 0 001 1l6.3 2-6.3 2a1.6 1.6 0 00-1 1L12 21.5l-2.2-6.4a1.6 1.6 0 00-1-1L2.5 12l6.3-2a1.6 1.6 0 001-1z"/>',
+    game: '<rect x="2" y="6" width="20" height="12" rx="6"/><path d="M7 10v4M5 12h4"/><circle cx="15.5" cy="11" r=".6" fill="currentColor"/><circle cx="18" cy="13.2" r=".6" fill="currentColor"/>',
+    note: '<path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>',
+    backup: '<path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v1a3 3 0 003 3h10a3 3 0 003-3v-1"/>',
+    upload: '<path d="M12 15V3M7 8l5-5 5 5"/><path d="M4 17v1a3 3 0 003 3h10a3 3 0 003-3v-1"/>',
+    edit: '<path d="M4 20h4L19 9a2.8 2.8 0 00-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
+    check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>',
+    trash: '<path d="M4 7h16M10 11v6M14 11v6M9 7V4.5h6V7M6 7l1 12.5a1.5 1.5 0 001.5 1.5h7a1.5 1.5 0 001.5-1.5L18 7"/>',
+    up: '<path d="M12 19V5M6 11l6-6 6 6"/>',
+    down: '<path d="M12 5v14M6 13l6 6 6-6"/>',
+    undo: '<path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 010 10h-3"/>',
+    star: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>',
+    reset: '<path d="M3 12a9 9 0 109-9 9.7 9.7 0 00-6.7 2.8L3 8"/><path d="M3 3v5h5"/>',
+    chev: '<path d="M9 6l6 6-6 6"/>',
+    alert: '<path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9L2.4 18a2 2 0 001.7 3h15.8a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"/>'
+  };
+  const icon = (name, cls = '') => `<svg class="i ${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>`;
+
+  /* ================= Data ================= */
+  const KEY = 'pokepal-data-v1';
+  const TAB_KEY = 'pokepal-tab';
+  const COLORS = ['#ff7a3d', '#34d399', '#a77bff', '#4da3ff', '#e3b65e', '#ff5ea8', '#3fd6e3', '#ffd23f'];
+  const MAX_ROTATION = 5;
+  const STATUS = { not: 'Not started', playing: 'Playing', done: 'Finished' };
+  const NEXT_STATUS = { not: 'playing', playing: 'done', done: 'not' };
+  const DEFAULT_GAMES = [
+    'Pokémon Yellow', 'Pokémon LeafGreen', 'Pokémon HeartGold/SoulSilver', 'Pokémon Emerald',
+    'Pokémon Platinum', 'Pokémon Black/White', 'Pokémon Black 2/White 2', 'Pokémon X',
+    'Pokémon Omega Ruby/Alpha Sapphire', 'Pokémon Ultra Sun/Ultra Moon',
+    'Monster Hunter Generations', 'Zelda: A Link Between Worlds', 'Super Mario 3D Land',
+    'Harvest Moon: Friends of Mineral Town', 'Ever Oasis', 'Stardew Valley', "Shantae and the Pirate's Curse"
+  ];
+  const ODDS_PRESETS = [
+    ['1/8192', 'Gen 2–5'], ['1/4096', 'Gen 6+'], ['1/2731', 'Charm G5'],
+    ['1/1365', 'Charm G6+'], ['1/683', 'Masuda'], ['1/512', 'Masuda+Charm']
+  ];
+  const METHOD_SUGGESTIONS = [
+    'Random encounters', 'Soft resets', 'Masuda Method (eggs)', 'Eggs', 'Chain fishing',
+    'Poké Radar', 'DexNav', 'Friend Safari', 'Horde encounters', 'SOS chaining', 'Ultra Wormhole'
+  ];
+
+  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+
+  function makeTarget(t) {
+    return {
+      id: uid(), name: 'New target', goal: '', game: '', method: '', odds: '1/4096',
+      count: 0, found: false, foundDate: null, foundCount: 0, color: COLORS[0], ...t
+    };
+  }
+
+  function defaults() {
+    return {
+      version: 1,
+      lastExport: null,
+      targets: [
+        { name: 'Charizard', goal: 'Final form: Charizard', color: '#ff7a3d' },
+        { name: 'Bulbasaur', goal: 'Final form: Ivysaur · use an Everstone', color: '#34d399' },
+        { name: 'Nidoran♂', goal: 'Must be male · Moon Stone → Nidoking', color: '#a77bff' },
+        { name: 'Riolu', goal: 'Final form: Lucario', color: '#4da3ff' },
+        { name: 'Sandshrew', goal: 'Keep unevolved · use an Everstone', color: '#e3b65e' }
+      ].map(makeTarget),
+      games: DEFAULT_GAMES.map((name) => ({ id: uid(), name, status: 'not', rotation: false })),
+      notes: []
+    };
+  }
+
+  // Cleans up any loaded/imported data so missing fields never break the app.
+  function normalize(s) {
+    const str = (v, d = '') => (typeof v === 'string' ? v : d);
+    const int = (v) => Math.max(0, parseInt(v, 10) || 0);
+    return {
+      version: 1,
+      lastExport: s.lastExport || null,
+      targets: (Array.isArray(s.targets) ? s.targets : []).map((t) => ({
+        id: str(t.id) || uid(), name: str(t.name, 'Unnamed'), goal: str(t.goal), game: str(t.game),
+        method: str(t.method), odds: str(t.odds, '1/4096'), count: int(t.count), found: !!t.found,
+        foundDate: t.foundDate || null, foundCount: int(t.foundCount), color: str(t.color, COLORS[0])
+      })),
+      games: (Array.isArray(s.games) ? s.games : []).map((g) => ({
+        id: str(g.id) || uid(), name: str(g.name, 'Unnamed game'),
+        status: STATUS[g.status] ? g.status : 'not', rotation: !!g.rotation
+      })),
+      notes: (Array.isArray(s.notes) ? s.notes : []).map((n) => ({
+        id: str(n.id) || uid(), text: str(n.text), created: n.created || new Date().toISOString(),
+        updated: n.updated || n.created || new Date().toISOString()
+      }))
+    };
+  }
+
+  function load() {
+    try {
+      const raw = localStorage.getItem(KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && Array.isArray(parsed.targets)) return normalize(parsed);
+      }
+    } catch (e) { /* fall through to defaults */ }
+    return defaults();
+  }
+
+  let state = load();
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(state)); }
+    catch (e) { toast('⚠️ Could not save — storage is full or blocked'); }
+  }
+  save();
+
+  /* ================= UI state (not saved) ================= */
+  const openEdits = new Set();
+  let editingNote = null;
+  let gameFilter = 'all';
+  let editingGames = false;
+  let tab = 'shiny';
+  try { tab = localStorage.getItem(TAB_KEY) || 'shiny'; } catch (e) {}
+
+  /* ================= Helpers ================= */
+  const $ = (sel, root = document) => root.querySelector(sel);
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const fmtNum = (n) => Number(n).toLocaleString();
+  const fmtDate = (iso) => iso ? new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+  const fmtDateTime = (iso) => new Date(iso).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  const initial = (name) => esc((Array.from(name.trim())[0] || '?').toUpperCase());
+  const plural = (n, one, many) => `${fmtNum(n)} ${n === 1 ? one : many}`;
+
+  // "1/4096" -> 1/4096 ; "4096" -> 1/4096 ; "2/8192" -> 2/8192
+  function parseOdds(text) {
+    const s = String(text).replace(/,/g, '').trim();
+    let m = s.match(/^(\d+(?:\.\d+)?)\s*(?:\/|in)\s*(\d+(?:\.\d+)?)$/i);
+    if (m) { const p = parseFloat(m[1]) / parseFloat(m[2]); return p > 0 && p <= 1 ? p : null; }
+    m = s.match(/^(\d+(?:\.\d+)?)$/);
+    if (m) { const n = parseFloat(m[1]); return n >= 1 ? 1 / n : null; }
+    return null;
+  }
+  // Chance of at least one shiny after n tries: 1 - (1 - p)^n
+  const chance = (p, n) => (p ? 1 - Math.pow(1 - p, n) : 0);
+  function fmtPct(x) {
+    const pct = x * 100;
+    if (pct === 0) return '0%';
+    if (pct < 0.1) return '<0.1%';
+    if (pct < 10) return pct.toFixed(1) + '%';
+    if (pct > 99.9) return '99.9%';
+    return Math.round(pct) + '%';
+  }
+
+  let toastTimer;
+  function toast(msg) {
+    const el = $('#toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+  }
+
+  const findTarget = (id) => state.targets.find((t) => t.id === id);
+  const findGame = (id) => state.games.find((g) => g.id === id);
+  const findNote = (id) => state.notes.find((n) => n.id === id);
+
+  /* ================= Render: Shinies ================= */
+  function renderShiny() {
+    const hunting = state.targets.filter((t) => !t.found);
+    const found = state.targets.filter((t) => t.found)
+      .sort((a, b) => (b.foundDate || '').localeCompare(a.foundDate || ''));
+
+    $('#view-shiny').innerHTML = `
+      <div class="section-head" style="margin-top:14px">
+        <h2>Hunting</h2><span class="badge">${hunting.length}</span>
+        <button class="pill-btn accent end" data-act="addTarget">${icon('plus', 'sm')}Add</button>
+      </div>
+      ${hunting.length ? hunting.map((t, i) => cardHTML(t, i, hunting.length)).join('')
+        : `<div class="empty"><span class="big">🔍</span>No active hunts — tap <b>Add</b> to start one.</div>`}
+
+      <div class="section-head" style="margin-top:32px">
+        <h2>Shiny Collection</h2><span class="badge">${found.length}</span>
+      </div>
+      ${found.length ? `<div class="collection">${found.map(trophyHTML).join('')}</div>`
+        : `<div class="empty"><span class="big">✨</span>Your shinies will sparkle here.</div>`}
+      <datalist id="gameList">${state.games.map((g) => `<option value="${esc(g.name)}">`).join('')}</datalist>
+      <datalist id="methodList">${METHOD_SUGGESTIONS.map((m) => `<option value="${esc(m)}">`).join('')}</datalist>
+    `;
+  }
+
+  function cardHTML(t, index, total) {
+    const p = parseOdds(t.odds);
+    const c = chance(p, t.count);
+    const ratio = p ? t.count * p : 0;
+    const editing = openEdits.has(t.id);
+    const C = 2 * Math.PI * 33;
+    const info = (label, val, empty) => `<div><small>${label}</small><span class="${val ? '' : 'unset'}">${esc(val || empty)}</span></div>`;
+
+    return `
+    <article class="card" data-id="${t.id}" style="--c:${esc(t.color)}">
+      <div class="card-top">
+        <div class="avatar">${initial(t.name)}</div>
+        <div class="titles">
+          <h3>${esc(t.name)}</h3>
+          ${t.goal ? `<div class="goal">${esc(t.goal)}</div>` : ''}
+        </div>
+        <button class="icon-btn ${editing ? 'on' : ''}" data-act="toggleEdit" aria-label="Edit">${icon(editing ? 'check' : 'edit', 'sm')}</button>
+      </div>
+
+      <div class="info">
+        ${info('Game', t.game, 'Not set')}
+        ${info('Method', t.method, 'Not set')}
+        ${info('Odds', p ? t.odds : '', '?')}
+      </div>
+
+      <div class="tally">
+        <div class="num">
+          <b data-count>${fmtNum(t.count)}</b>
+          <small>${ratio >= 1 ? `<span class="hot">🔥 ${ratio.toFixed(1)}× past the odds</span>` : 'encounters / eggs'}</small>
+        </div>
+        <div class="ring" title="Chance you'd have found it by now">
+          <svg viewBox="0 0 78 78"><circle class="track" cx="39" cy="39" r="33"/>
+            <circle class="fill" cx="39" cy="39" r="33" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${(C * (1 - c)).toFixed(1)}" ${c === 0 ? 'stroke-opacity="0"' : ''}/></svg>
+          <div class="label"><b>${fmtPct(c)}</b><small>chance<br>by now</small></div>
+        </div>
+      </div>
+
+      <div class="tap-row">
+        <button class="minus" data-act="dec" aria-label="Minus one">−1</button>
+        <button class="plus" data-act="inc" aria-label="Plus one">+1</button>
+      </div>
+      <button class="found-btn" data-act="found">${icon('sparkle', 'sm fill')} Found it!</button>
+
+      ${editing ? editPanelHTML(t, index, total) : ''}
+    </article>`;
+  }
+
+  function editPanelHTML(t, index, total) {
+    return `
+      <div class="edit-panel">
+        <div class="edit-title">Edit hunt</div>
+        <label class="field">Name
+          <input class="input" data-field="name" value="${esc(t.name)}" autocomplete="off"></label>
+        <label class="field">Goal / final form
+          <input class="input" data-field="goal" value="${esc(t.goal)}" placeholder="e.g. Final form: Lucario" autocomplete="off"></label>
+        <label class="field">Game
+          <input class="input" data-field="game" value="${esc(t.game)}" list="gameList" placeholder="e.g. Pokémon X" autocomplete="off"></label>
+        <label class="field">Method
+          <input class="input" data-field="method" value="${esc(t.method)}" list="methodList" placeholder="e.g. Masuda Method (eggs)" autocomplete="off"></label>
+        <div class="field">Odds
+          <input class="input" data-field="odds" value="${esc(t.odds)}" placeholder="1/4096" autocomplete="off">
+          <div class="scroller">
+            ${ODDS_PRESETS.map(([o, l]) => `<button class="preset ${o === t.odds.replace(/\s/g, '') ? 'on' : ''}" data-act="setOdds" data-val="${o}">${o}<em>${l}</em></button>`).join('')}
+          </div>
+        </div>
+        <label class="field">Count
+          <input class="input" data-field="count" value="${t.count}" inputmode="numeric" pattern="[0-9]*"></label>
+        <div class="field">Colour
+          <div class="swatches">${COLORS.map((col) => `<button class="swatch ${col === t.color ? 'on' : ''}" style="background:${col}" data-act="setColor" data-val="${col}" aria-label="Colour ${col}"></button>`).join('')}</div>
+        </div>
+        <div class="edit-actions">
+          <button class="icon-btn" data-act="moveUp" aria-label="Move up" ${index === 0 ? 'disabled' : ''}>${icon('up', 'sm')}</button>
+          <button class="icon-btn" data-act="moveDown" aria-label="Move down" ${index === total - 1 ? 'disabled' : ''}>${icon('down', 'sm')}</button>
+          <button class="icon-btn del" data-act="deleteTarget" aria-label="Delete">${icon('trash', 'sm')}</button>
+          <button class="btn primary" data-act="toggleEdit">Done</button>
+        </div>
+      </div>`;
+  }
+
+  function trophyHTML(t) {
+    return `
+    <div class="trophy" data-id="${t.id}" style="--c:${esc(t.color)}">
+      <div class="avatar">${initial(t.name)}</div>
+      <h3>✨ ${esc(t.name)}</h3>
+      <div class="when">${fmtDate(t.foundDate)}</div>
+      <div class="tries">${fmtNum(t.foundCount)} <small>${t.foundCount === 1 ? 'try' : 'tries'}</small></div>
+      ${t.game ? `<div class="game">${esc(t.game)}</div>` : ''}
+      ${t.method ? `<div class="game">${esc(t.method)}</div>` : ''}
+      <div class="t-actions">
+        <button data-act="unfind">${icon('undo', 'sm')}Undo</button>
+        <button class="del" data-act="deleteTarget" aria-label="Delete">${icon('trash', 'sm')}</button>
+      </div>
+    </div>`;
+  }
+
+  /* ================= Render: Games ================= */
+  function renderGames() {
+    const rot = state.games.filter((g) => g.rotation);
+    const counts = { all: state.games.length, playing: 0, done: 0, not: 0 };
+    state.games.forEach((g) => counts[g.status]++);
+    const shown = state.games.filter((g) => !g.rotation && (gameFilter === 'all' || g.status === gameFilter));
+    const filters = [['all', 'All'], ['playing', 'Playing'], ['done', 'Finished'], ['not', 'Not started']];
+
+    $('#view-games').innerHTML = `
+      <div class="section-head" style="margin-top:14px">
+        <h2>Current rotation</h2><span class="badge">${rot.length}/${MAX_ROTATION}</span>
+      </div>
+      ${rot.length ? `<div class="list rotation">${rot.map(gameHTML).join('')}</div>`
+        : `<div class="empty"><span class="big">⭐</span>Tap the star on up to 5 games to build your rotation.</div>`}
+
+      <div class="section-head" style="margin-top:30px">
+        <h2>All games</h2>
+        <button class="pill-btn end" data-act="toggleGameEdit">${editingGames ? icon('check', 'sm') + 'Done' : icon('edit', 'sm') + 'Edit'}</button>
+      </div>
+      <div class="filters">
+        ${filters.map(([k, l]) => `<button class="filter ${gameFilter === k ? 'on' : ''}" data-act="filterGames" data-val="${k}">${l} <b>${counts[k]}</b></button>`).join('')}
+      </div>
+      <div style="height:12px"></div>
+      ${shown.length ? `<div class="list">${shown.map(gameHTML).join('')}</div>`
+        : `<div class="empty">Nothing here${gameFilter !== 'all' ? ' with this status' : ''}.</div>`}
+      <p class="hint">Tap a status to change it · ★ adds to rotation</p>
+
+      <div class="add-row">
+        <input class="input" id="newGame" placeholder="Add a game…" autocomplete="off" enterkeyhint="done">
+        <button class="btn primary" data-act="addGame" aria-label="Add game">${icon('plus', 'sm')}</button>
+      </div>`;
+  }
+
+  function gameHTML(g) {
+    return `
+    <div class="game" data-id="${g.id}">
+      <button class="star ${g.rotation ? 'on' : ''}" data-act="toggleRotation" aria-label="Toggle rotation">${icon('star', 'sm' + (g.rotation ? ' fill' : ''))}</button>
+      <div class="game-name">${esc(g.name)}</div>
+      ${editingGames
+        ? `<button class="del-x" data-act="deleteGame" aria-label="Delete game">${icon('trash', 'sm')}</button>`
+        : `<button class="status ${g.status}" data-act="cycleStatus">${STATUS[g.status]}</button>`}
+    </div>`;
+  }
+
+  /* ================= Render: Notes ================= */
+  function renderNotes() {
+    const notes = [...state.notes].sort((a, b) => b.updated.localeCompare(a.updated));
+    $('#view-notes').innerHTML = `
+      <div class="composer">
+        <textarea class="input" id="newNote" placeholder="Write a note… routes, team ideas, where to find a Moon Stone"></textarea>
+        <div class="composer-foot"><button class="pill-btn accent" data-act="addNote">${icon('plus', 'sm')}Add note</button></div>
+      </div>
+      <div class="section-head"><h2>Notes</h2><span class="badge">${notes.length}</span></div>
+      ${notes.length ? notes.map(noteHTML).join('') : `<div class="empty"><span class="big">📝</span>No notes yet.</div>`}`;
+  }
+
+  function noteHTML(n) {
+    if (editingNote === n.id) {
+      return `
+      <div class="note" data-id="${n.id}">
+        <textarea class="input" data-note-edit>${esc(n.text)}</textarea>
+        <div class="edit-actions" style="margin-top:10px">
+          <button class="btn" data-act="cancelNote">Cancel</button>
+          <button class="btn primary" data-act="saveNote">Save</button>
+        </div>
+      </div>`;
+    }
+    return `
+    <div class="note" data-id="${n.id}">
+      <div class="note-text">${esc(n.text)}</div>
+      <div class="note-meta">
+        <span>${n.updated !== n.created ? 'Edited · ' : ''}${fmtDateTime(n.updated)}</span>
+        <span class="spacer"></span>
+        <button class="icon-btn" data-act="editNote" aria-label="Edit note">${icon('edit', 'sm')}</button>
+        <button class="icon-btn del" data-act="deleteNote" aria-label="Delete note">${icon('trash', 'sm')}</button>
+      </div>
+    </div>`;
+  }
+
+  /* ================= Render: Backup ================= */
+  function renderBackup() {
+    const found = state.targets.filter((t) => t.found).length;
+    const total = state.targets.reduce((s, t) => s + (t.found ? t.foundCount : t.count), 0);
+    const daysSince = state.lastExport ? Math.floor((Date.now() - new Date(state.lastExport)) / 864e5) : null;
+    const row = (act, ic, bg, title, sub, cls = '') => `
+      <button class="setting ${cls}" data-act="${act}">
+        <span class="ico" style="background:${bg}">${icon(ic, 'sm')}</span>
+        <span class="txt"><b>${title}</b><small>${sub}</small></span>
+        <span class="chev">${icon('chev', 'sm')}</span>
+      </button>`;
+
+    $('#view-backup').innerHTML = `
+      <div class="glance">
+        <div><b>${found}</b><span>${found === 1 ? 'Shiny' : 'Shinies'} found</span></div>
+        <div><b>${fmtNum(total)}</b><span>Encounters</span></div>
+        <div><b>${state.games.filter((g) => g.status === 'done').length}</b><span>Games finished</span></div>
+      </div>
+      ${daysSince === null || daysSince >= 14 ? `<div class="warn">${icon('alert', 'sm')}${daysSince === null ? 'No backup yet — export one to be safe.' : `Last backup was ${daysSince} days ago.`}</div>` : ''}
+
+      <div class="section-head"><h2>Backup</h2></div>
+      <div class="settings">
+        ${row('export', 'backup', 'linear-gradient(135deg,#ff5ea8,#9b6bff)', 'Export backup', state.lastExport ? `Last: ${fmtDate(state.lastExport)} · on iPhone pick “Save to Files”` : 'Save everything to a .json file')}
+        ${row('import', 'upload', 'linear-gradient(135deg,#4da3ff,#3fd6e3)', 'Import backup', 'Replaces everything in the app')}
+      </div>
+
+      <div class="section-head"><h2>Danger zone</h2></div>
+      <div class="settings">
+        ${row('reset', 'reset', 'rgba(255,92,108,.85)', 'Reset all data', 'Back to the starting list — export first!', 'danger')}
+      </div>
+      <p class="footnote">PokéPal · works offline · your data stays on this device<br>
+        ${plural(state.targets.length - found, 'active hunt', 'active hunts')} · ${plural(state.games.length, 'game', 'games')} · ${plural(state.notes.length, 'note', 'notes')}</p>`;
+  }
+
+  /* ================= Tabs ================= */
+  const TABS = [
+    ['shiny', 'Shinies', 'sparkle', 'Shiny Hunts'],
+    ['games', 'Games', 'game', 'Games'],
+    ['notes', 'Notes', 'note', 'Notes'],
+    ['backup', 'Backup', 'backup', 'Backup']
+  ];
+  const RENDER = { shiny: renderShiny, games: renderGames, notes: renderNotes, backup: renderBackup };
+  $('#tabbar').innerHTML = TABS.map(([k, l, ic]) => `<button data-tab="${k}"><span class="pill">${icon(ic)}</span>${l}</button>`).join('');
+
+  function show(name) {
+    if (!RENDER[name]) name = 'shiny';
+    tab = name;
+    try { localStorage.setItem(TAB_KEY, name); } catch (e) {}
+    document.querySelectorAll('.view').forEach((v) => v.classList.toggle('active', v.id === 'view-' + name));
+    document.querySelectorAll('nav.tabbar button').forEach((b) => b.classList.toggle('active', b.dataset.tab === name));
+    $('#pageTitle').textContent = TABS.find((t) => t[0] === name)[3];
+    RENDER[name]();
+  }
+  const rerender = () => RENDER[tab]();
+
+  /* ================= Actions ================= */
+  function moveTarget(id, dir) {
+    const hunting = state.targets.filter((t) => !t.found);
+    const i = hunting.findIndex((t) => t.id === id);
+    const other = hunting[i + dir];
+    if (!other) return;
+    const a = state.targets.indexOf(hunting[i]);
+    const b = state.targets.indexOf(other);
+    [state.targets[a], state.targets[b]] = [state.targets[b], state.targets[a]];
+    save(); rerender();
+    const el = document.querySelector(`.card[data-id="${id}"]`);
+    if (el) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }
+
+  function bump(id, delta) {
+    const t = findTarget(id);
+    if (!t) return;
+    t.count = Math.max(0, t.count + delta);
+    save(); rerender();
+    const b = document.querySelector(`.card[data-id="${id}"] [data-count]`);
+    if (b && delta > 0) b.classList.add('pop');
+  }
+
+  const actions = {
+    // Shinies
+    inc: (id) => bump(id, 1),
+    dec: (id) => bump(id, -1),
+    toggleEdit: (id) => { openEdits.has(id) ? openEdits.delete(id) : openEdits.add(id); rerender(); },
+    addTarget: () => {
+      const name = (prompt('Which Pokémon are you hunting?') || '').trim();
+      if (!name) return;
+      const t = makeTarget({ name, color: COLORS[state.targets.length % COLORS.length] });
+      state.targets.push(t);
+      openEdits.add(t.id);
+      save(); rerender();
+      const el = document.querySelector(`.card[data-id="${t.id}"]`);
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    },
+    setOdds: (id, btn) => { findTarget(id).odds = btn.dataset.val; save(); rerender(); },
+    setColor: (id, btn) => { findTarget(id).color = btn.dataset.val; save(); rerender(); },
+    moveUp: (id) => moveTarget(id, -1),
+    moveDown: (id) => moveTarget(id, 1),
+    deleteTarget: (id) => {
+      const t = findTarget(id);
+      if (!confirm(`Delete ${t.name}? This can't be undone.`)) return;
+      state.targets = state.targets.filter((x) => x.id !== id);
+      openEdits.delete(id);
+      save(); rerender(); toast('Deleted');
+    },
+    found: (id) => {
+      const t = findTarget(id);
+      if (!confirm(`✨ Found a shiny ${t.name} after ${plural(t.count, 'try', 'tries')}?`)) return;
+      Object.assign(t, { found: true, foundDate: new Date().toISOString(), foundCount: t.count });
+      openEdits.delete(id);
+      save(); rerender(); toast(`🎉 Congrats on shiny ${t.name}!`);
+    },
+    unfind: (id) => {
+      const t = findTarget(id);
+      if (!confirm(`Move ${t.name} back to Hunting? The count stays at ${fmtNum(t.foundCount)}.`)) return;
+      Object.assign(t, { found: false, foundDate: null, count: t.foundCount });
+      save(); rerender();
+    },
+
+    // Games
+    cycleStatus: (id) => { const g = findGame(id); g.status = NEXT_STATUS[g.status]; save(); rerender(); },
+    filterGames: (id, btn) => { gameFilter = btn.dataset.val; rerender(); },
+    toggleGameEdit: () => { editingGames = !editingGames; rerender(); },
+    toggleRotation: (id) => {
+      const g = findGame(id);
+      if (!g.rotation && state.games.filter((x) => x.rotation).length >= MAX_ROTATION) {
+        toast(`Rotation is full (${MAX_ROTATION}). Un-star one first.`);
+        return;
+      }
+      g.rotation = !g.rotation;
+      save(); rerender();
+    },
+    addGame: () => {
+      const input = $('#newGame');
+      const name = input.value.trim();
+      if (!name) { input.focus(); return; }
+      state.games.push({ id: uid(), name, status: 'not', rotation: false });
+      gameFilter = 'all';
+      save(); rerender(); toast(`Added ${name}`);
+    },
+    deleteGame: (id) => {
+      const g = findGame(id);
+      if (!confirm(`Remove ${g.name} from your list?`)) return;
+      state.games = state.games.filter((x) => x.id !== id);
+      save(); rerender();
+    },
+
+    // Notes
+    addNote: () => {
+      const text = $('#newNote').value.trim();
+      if (!text) { $('#newNote').focus(); return; }
+      const now = new Date().toISOString();
+      state.notes.push({ id: uid(), text, created: now, updated: now });
+      save(); rerender(); toast('Note added');
+    },
+    editNote: (id) => {
+      editingNote = id; rerender();
+      const ta = $(`.note[data-id="${id}"] textarea`);
+      if (ta) { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }
+    },
+    cancelNote: () => { editingNote = null; rerender(); },
+    saveNote: (id) => {
+      const text = $(`.note[data-id="${id}"] textarea`).value.trim();
+      if (!text) { toast('Note is empty — use the bin to delete it'); return; }
+      const n = findNote(id);
+      if (n.text !== text) { n.text = text; n.updated = new Date().toISOString(); }
+      editingNote = null;
+      save(); rerender();
+    },
+    deleteNote: (id) => {
+      if (!confirm('Delete this note?')) return;
+      state.notes = state.notes.filter((n) => n.id !== id);
+      save(); rerender();
+    },
+
+    // Backup
+    export: exportData,
+    import: () => $('#importFile').click(),
+    reset: () => {
+      if (!confirm('Erase ALL data and start over?')) return;
+      if (!confirm('Really sure? This cannot be undone.')) return;
+      state = defaults(); openEdits.clear(); editingNote = null;
+      save(); rerender(); toast('Reset done');
+    }
+  };
+
+  async function exportData() {
+    const now = new Date();
+    const name = `pokepal-backup-${now.toISOString().slice(0, 10)}.json`;
+    const payload = { app: 'PokéPal', exportedAt: now.toISOString(), ...state, lastExport: now.toISOString() };
+    const file = new File([JSON.stringify(payload, null, 2)], name, { type: 'application/json' });
+
+    let done = false;
+    // On iPhone the share sheet is the nicest way: choose "Save to Files".
+    if (navigator.maxTouchPoints > 0 && navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: name }); done = true; }
+      catch (e) { if (e.name === 'AbortError') return; }
+    }
+    if (!done) {
+      const url = URL.createObjectURL(file);
+      const a = document.createElement('a');
+      a.href = url; a.download = name;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+    }
+    state.lastExport = now.toISOString();
+    save(); rerender(); toast('Backup exported');
+  }
+
+  $('#importFile').addEventListener('change', async (e) => {
+    const file = e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const data = JSON.parse(await file.text());
+      if (!data || !Array.isArray(data.targets) || !Array.isArray(data.games)) throw new Error('bad');
+      const nt = data.targets.length, ng = data.games.length, nn = (data.notes || []).length;
+      if (!confirm(`Import backup with ${nt} targets, ${ng} games and ${nn} notes? This replaces your current data.`)) return;
+      state = normalize(data); openEdits.clear(); editingNote = null;
+      save(); rerender(); toast('✅ Backup imported');
+    } catch (err) {
+      alert("That file doesn't look like a PokéPal backup.");
+    }
+  });
+
+  /* ================= Events ================= */
+  document.addEventListener('click', (e) => {
+    const tabBtn = e.target.closest('nav.tabbar button');
+    if (tabBtn) { show(tabBtn.dataset.tab); window.scrollTo(0, 0); return; }
+    const btn = e.target.closest('[data-act]');
+    if (!btn || btn.disabled) return;
+    const holder = btn.closest('[data-id]');
+    const fn = actions[btn.dataset.act];
+    if (fn) fn(holder ? holder.dataset.id : null, btn, e);
+  });
+
+  // Editing card fields saves as you type (no re-render, so the keyboard stays open).
+  document.addEventListener('input', (e) => {
+    const field = e.target.dataset.field;
+    if (!field) return;
+    const t = findTarget(e.target.closest('.card').dataset.id);
+    if (!t) return;
+    if (field === 'count') t.count = Math.max(0, parseInt(e.target.value.replace(/\D/g, ''), 10) || 0);
+    else t[field] = e.target.value;
+    save();
+  });
+
+  // Enter key in "add game" adds it.
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && e.target.id === 'newGame') { e.preventDefault(); actions.addGame(); }
+  });
+
+  /* ================= Start ================= */
+  show(tab);
+
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+  }
+})();
+</script>
+</body>
+</html>
